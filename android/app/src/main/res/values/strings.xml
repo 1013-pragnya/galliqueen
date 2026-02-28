@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GalliQueen</string>
+    <string name="title_activity_main">GalliQueen</string>
+    <string name="package_name">com.galliqueen.app</string>
+    <string name="custom_url_scheme">com.galliqueen.app</string>
+</resources>
