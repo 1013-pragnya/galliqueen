@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CATEGORIES, SELLERS, TESTIMONIALS } from '../data/mockData';
+import { CATEGORIES, TESTIMONIALS } from '../data/mockData';
 import SellerCard from '../components/SellerCard';
 import SearchBar from '../components/SearchBar';
 import CategoryPill from '../components/CategoryPill';
@@ -9,24 +9,43 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function HomeScreen({ onSellerClick }) {
-    const { location, currentUser, role } = useApp();
+    const { location, currentUser, role, sellers } = useApp();
     const { t } = useLanguage();
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeVideo, setActiveVideo] = useState(null);
 
-    const filteredSellers = SELLERS.filter(s => {
-        if (selectedCategory && s.category !== selectedCategory) return false;
-        if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            return s.businessName.toLowerCase().includes(q)
-                || s.category.toLowerCase().includes(q)
-                || s.ownerName.toLowerCase().includes(q);
+    // Filter out inactive/pending non-mock sellers
+    const displaySellers = (sellers || []).filter(s => {
+        // Mock sellers have id starting with 's' or similar, or don't have 'accountType' field
+        const isMock = s.id && s.id.toString().startsWith('s');
+        if (!isMock) {
+            // For live/database sellers, they must be active/approved
+            if (s.accountStatus !== 'active') return false;
         }
         return true;
     });
 
-    const topRated = [...SELLERS].sort((a, b) => b.rating - a.rating).slice(0, 4);
+    const filteredSellers = displaySellers.filter(s => {
+        const businessName = s.businessName || s.shopName || '';
+        const ownerName = s.ownerName || s.fullName || '';
+        const category = s.category || 'clothing';
+
+        if (selectedCategory && category !== selectedCategory) return false;
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            return businessName.toLowerCase().includes(q)
+                || category.toLowerCase().includes(q)
+                || ownerName.toLowerCase().includes(q);
+        }
+        return true;
+    });
+
+    const topRated = [...displaySellers].sort((a, b) => {
+        const rA = a.rating !== undefined ? a.rating : 5.0;
+        const rB = b.rating !== undefined ? b.rating : 5.0;
+        return rB - rA;
+    }).slice(0, 4);
 
     return (
         <div className="page">

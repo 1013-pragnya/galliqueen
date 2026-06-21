@@ -4,33 +4,74 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Camera, Plus, IndianRupee, Tag, FileText, Check, Truck, Package, MapPin, Sparkles } from 'lucide-react';
 import { CATEGORIES } from '../data/mockData';
-import { useMutation, useAction } from 'convex/react';
-import { api } from '../../convex/_generated/api';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from '../firebase';
 
-export default function AddProductScreen({ onBack, onSave }) {
-    const { canAddProduct, isTrialActive, getTrialDaysRemaining, currentUser } = useApp();
+export default function AddProductScreen({ productToEdit, onBack, onSave }) {
+    const { canAddProduct, isTrialActive, getTrialDaysRemaining, currentUser, addProduct, updateProduct } = useApp();
     const { t } = useLanguage();
 
-    const [name, setName] = useState('');
-    const [price, setPrice] = useState('');
-    const [description, setDescription] = useState('');
-    const [category, setCategory] = useState('');
-    const [imagePreview, setImagePreview] = useState(null);
+    const [name, setName] = useState(productToEdit ? productToEdit.name : '');
+    const [price, setPrice] = useState(productToEdit ? productToEdit.price.toString() : '');
+    const [description, setDescription] = useState(productToEdit ? productToEdit.description : '');
+    const [category, setCategory] = useState(productToEdit ? productToEdit.category : '');
+    const [imagePreview, setImagePreview] = useState(productToEdit && productToEdit.images && productToEdit.images[0] ? productToEdit.images[0] : null);
     const [saved, setSaved] = useState(false);
 
     // New Delivery Fields
-    const [deliveryType, setDeliveryType] = useState('PLATFORM'); // PLATFORM or SELF
-    const [weight, setWeight] = useState(''); // in grams
-    const [sellerPincode, setSellerPincode] = useState('');
+    const [deliveryType, setDeliveryType] = useState(productToEdit ? productToEdit.deliveryType || 'PLATFORM' : 'PLATFORM'); // PLATFORM or SELF
+    const [weight, setWeight] = useState(productToEdit ? (productToEdit.weight || '').toString() : ''); // in grams
+    const [sellerPincode, setSellerPincode] = useState(productToEdit ? productToEdit.sellerPincode || '' : '');
     const [isSaving, setIsSaving] = useState(false);
     const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
-    const addProductMutation = useMutation(api.products.addProduct);
-    const generateDescriptionAction = useAction(api.ai.generateDescription);
+    const titleText = productToEdit ? "Edit Product" : t('addProduct');
+
     const blocked = !canAddProduct();
 
-    const handleImageSelect = () => {
-        setImagePreview('📸');
+    const [isUploading, setIsUploading] = useState(false);
+    const [storageId, setStorageId] = useState(productToEdit && productToEdit.images && productToEdit.images[0] ? productToEdit.images[0] : null);
+
+    const generateDescriptionText = async (prodName, prodCat) => {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        const templates = {
+            stitching: `Experience the perfect blend of tradition and modern styling with our custom ${prodName}. We provide expert tailoring with premium finishing, ensuring a flawless fit that flatters your silhouette. Every piece is crafted with attention to detail and high-quality threads.`,
+            food: `Taste the authentic flavors of home with our fresh, delicious ${prodName}. Made daily using traditional recipes, pure ingredients, and zero artificial colors or preservatives. Perfect for those who miss the comforting taste of mom's cooking!`,
+            pickles: `Spice up your meals with our hand-crafted, sun-dried ${prodName}! Made using our grandmother's secret recipe, premium spices, and pure cold-pressed oil. It has the perfect balance of tanginess and spice to elevate any ordinary dish.`,
+            sarees: `Drape yourself in elegance with this beautiful, handwoven ${prodName}. Featuring intricate traditional motifs and a rich texture, this lightweight saree is perfect for both casual wear and festive occasions. The fabric is breathable, easy to maintain, and comes with a running blouse piece.`,
+            mehendi: `Looking for flawless bridal or festive designs? Our organic henna creates a rich, dark stain that lasts for weeks. We specialize in intricate, personalized ${prodName} designs that will make you stand out on your special occasion.`,
+            baking: `Indulge your sweet tooth with our incredibly moist and fluffy ${prodName}. Baked fresh upon order using premium ingredients, rich chocolate, and creamy frosting. Perfect for birthdays, anniversaries, or just to satisfy your midnight cravings!`,
+            handicrafts: `Add a touch of vibrant Indian heritage to your collection with this beautifully crafted ${prodName}. Each piece is painstakingly handcrafted by skilled local artisans, ensuring that no two items are exactly alike. Durable, colorful, and perfect for gifting.`,
+            jewelry: `Shine bright with this exquisitely designed ${prodName}. Made with high-quality materials and a premium finish that won't tarnish easily. Whether you're dressing up for a wedding or a party, this statement piece adds the perfect touch of glamour to your outfit.`,
+            beauty: `Pamper yourself and glow with our professional ${prodName} service. We use only premium, skin-friendly products to give you a refreshing, flawless look. Perfect for brides, bridesmaids, or simply a deeply relaxing weekend treat.`,
+        };
+        const defaultDescription = `Discover the outstanding quality of our ${prodName}. Made with love and the finest materials, this product promises excellent value and durability. Order today and experience the GalliQueen difference for yourself!`;
+        let generatedText = templates[prodCat] || defaultDescription;
+        generatedText += `\n\n✨ Why Choose This?\n✅ Premium Quality\n✅ 100% Authentic\n✅ Loved by our customers`;
+        return generatedText;
+    };
+
+    const handleImageSelect = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setIsUploading(true);
+        try {
+            // 1. Generate local preview
+            const objectUrl = URL.createObjectURL(file);
+            setImagePreview(objectUrl);
+
+            // 2. Upload to Firebase Storage
+            const imgRef = ref(storage, `products/${currentUser?.uid || "unknown"}/${Date.now()}_${file.name}`);
+            const uploadResult = await uploadBytes(imgRef, file);
+            const downloadUrl = await getDownloadURL(uploadResult.ref);
+            setStorageId(downloadUrl);
+        } catch (error) {
+            console.error("Upload failed:", error);
+            alert("Failed to upload image. Please check your connection.");
+        } finally {
+            setIsUploading(false);
+        }
     };
 
     const handleGenerateAI = async () => {
@@ -40,11 +81,11 @@ export default function AddProductScreen({ onBack, onSave }) {
         }
         setIsGeneratingAI(true);
         try {
-            const result = await generateDescriptionAction({ name, category });
+            const result = await generateDescriptionText(name, category);
             setDescription(result);
         } catch (error) {
             console.error("AI Generation error:", error);
-            alert("Failed to generate description.");
+            alert("Failed to generate description. Please try again.");
         } finally {
             setIsGeneratingAI(false);
         }
@@ -60,7 +101,7 @@ export default function AddProductScreen({ onBack, onSave }) {
                 price: Number(price),
                 description,
                 category,
-                images: [], // Placeholder for real image URLs later
+                images: storageId ? [storageId] : [],
                 weight: Number(weight) || 0,
                 deliveryType,
                 sellerPincode,
@@ -68,7 +109,11 @@ export default function AddProductScreen({ onBack, onSave }) {
                 sellerName: currentUser?.name || "Seller",
             };
 
-            await addProductMutation(productData);
+            if (productToEdit) {
+                await updateProduct(productToEdit._id || productToEdit.id, productData);
+            } else {
+                await addProduct(productData);
+            }
             setSaved(true);
             setTimeout(() => {
                 onSave?.(productData);
@@ -84,7 +129,7 @@ export default function AddProductScreen({ onBack, onSave }) {
     if (blocked) {
         return (
             <div className="page">
-                <Header title={t('addProduct')} onBack={onBack} />
+                <Header title={titleText} onBack={onBack} />
                 <div style={{ textAlign: 'center', padding: '60px 24px' }}>
                     <p style={{ fontSize: 48, marginBottom: 16 }}>🔒</p>
                     <h3>{t('subscription')}</h3>
@@ -112,7 +157,7 @@ export default function AddProductScreen({ onBack, onSave }) {
                 }}>
                     <Check size={40} color="var(--success)" />
                 </div>
-                <h3 className="animate-slide-up">{t('addProduct')} ✅ 🎉</h3>
+                <h3 className="animate-slide-up">{titleText} ✅ 🎉</h3>
                 <p className="text-muted animate-slide-up" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
                     Your product is now live for nearby customers
                 </p>
@@ -122,7 +167,7 @@ export default function AddProductScreen({ onBack, onSave }) {
 
     return (
         <div className="page">
-            <Header title={t('addProduct')} onBack={onBack} />
+            <Header title={titleText} onBack={onBack} />
 
             {isTrialActive() && (
                 <div style={{
@@ -140,8 +185,16 @@ export default function AddProductScreen({ onBack, onSave }) {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                 {/* Image upload */}
-                <button
-                    onClick={handleImageSelect}
+                <input
+                    type="file"
+                    id="product-image"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleImageSelect}
+                />
+
+                <label
+                    htmlFor="product-image"
                     style={{
                         width: '100%', height: 180,
                         borderRadius: 'var(--radius-lg)',
@@ -150,9 +203,16 @@ export default function AddProductScreen({ onBack, onSave }) {
                         display: 'flex', flexDirection: 'column',
                         alignItems: 'center', justifyContent: 'center', gap: 8,
                         cursor: 'pointer',
+                        overflow: 'hidden',
+                        position: 'relative'
                     }}>
-                    {imagePreview ? (
-                        <span style={{ fontSize: 64 }}>{imagePreview}</span>
+                    {isUploading ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                            <div className="spinner" style={{ width: 24, height: 24, border: '3px solid var(--purple-200)', borderTopColor: 'var(--purple-600)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                            <span style={{ color: 'var(--purple-600)', fontSize: 13, fontWeight: 500 }}>Uploading...</span>
+                        </div>
+                    ) : imagePreview ? (
+                        <img src={imagePreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                         <>
                             <Camera size={32} color="var(--purple-400)" />
@@ -161,7 +221,7 @@ export default function AddProductScreen({ onBack, onSave }) {
                             </span>
                         </>
                     )}
-                </button>
+                </label>
 
                 <div className="input-group">
                     <label><Tag size={14} style={{ display: 'inline', verticalAlign: -2 }} /> {t('productName')}</label>
@@ -269,7 +329,7 @@ export default function AddProductScreen({ onBack, onSave }) {
                     onClick={handleSave}
                     disabled={isSaving || !name || !price || (deliveryType === 'PLATFORM' && (!weight || !sellerPincode))}
                 >
-                    <Plus size={20} /> {isSaving ? "Saving..." : t('save')}
+                    <Plus size={20} /> {isSaving ? "Saving..." : (productToEdit ? "Update Product" : t('save'))}
                 </button>
             </div>
         </div>

@@ -1,10 +1,9 @@
 import React from 'react';
 import { Clock, IndianRupee, Package, Truck, CheckCircle } from 'lucide-react';
-import { useMutation } from 'convex/react';
-import { api } from '../../convex/_generated/api';
+import { useApp } from '../context/AppContext';
 
 export default function OrderCard({ order, detailed, isSellerView }) {
-    const updateOrderStatus = useMutation(api.orders.updateOrderStatus);
+    const { updateOrderStatus } = useApp();
     const statusColors = {
         PLACED: { bg: 'var(--warning-bg)', color: 'var(--warning)', label: '⏳ Placed' },
         CONFIRMED: { bg: 'var(--purple-50)', color: 'var(--purple-600)', label: '📦 Confirmed' },

@@ -2,18 +2,10 @@ import React from 'react';
 import Header from '../components/Header';
 import OrderCard from '../components/OrderCard';
 import { useApp } from '../context/AppContext';
-import { useQuery } from 'convex/react';
-import { api } from '../../convex/_generated/api';
 
 export default function OrdersScreen({ onBack }) {
-    const { currentUser, role } = useApp();
+    const { currentUser, role, orders } = useApp();
     const isSeller = role === 'seller';
-
-    // Fetch orders based on role
-    const orders = useQuery(
-        isSeller ? api.orders.getSellerOrders : api.orders.getCustomerOrders,
-        { userId: currentUser?.uid }
-    );
     return (
         <div className="page">
             <Header title="My Orders 📦" onBack={onBack} />

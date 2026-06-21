@@ -45,7 +45,12 @@
   },
   "auth": {
     "providers": {
-      "anonymous": true
+      "anonymous": true,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "GalliQueen",
+        "supportEmail": "pragnya.thoutam@gmail.com"
+      }
     }
   }
 }

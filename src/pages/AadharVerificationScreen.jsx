@@ -40,6 +40,10 @@ export default function AadharVerificationScreen({ onComplete }) {
             setError('Please enter a valid 6-digit OTP.');
             return;
         }
+        if (otp !== '123456') {
+            setError('Invalid OTP. Please enter 123456.');
+            return;
+        }
 
         setLoading(true);
         const success = await verifyAadhar(aadharNumber.replace(/\s/g, ''), otp);
@@ -92,18 +96,18 @@ export default function AadharVerificationScreen({ onComplete }) {
                 {step === 1 && (
                     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            <label style={{ fontSize: 15, fontWeight: 600, color: '#4A3E6B' }}>Aadhar Number</label>
+                            <label style={{ fontSize: 15, fontWeight: 600, color: '#4A3E6B' }}>Aadhaar Number</label>
                             <input
                                 type="text"
                                 inputMode="numeric"
-                                placeholder="XXXX XXXX XXXX"
+                                placeholder="Enter 12-digit Aadhaar Number"
                                 value={aadharNumber}
                                 onChange={handleAadharChange}
                                 maxLength={14}
                                 style={{
                                     textAlign: 'center',
-                                    letterSpacing: 4,
-                                    fontSize: 20,
+                                    letterSpacing: 1,
+                                    fontSize: 16,
                                     fontWeight: 500,
                                     background: '#F8F6FC', // Matches input background
                                     border: '1px solid transparent',
@@ -127,7 +131,7 @@ export default function AadharVerificationScreen({ onComplete }) {
 
                         <div style={{ marginTop: 'auto', paddingTop: 32 }}>
                             <button className="btn btn-primary" onClick={handleSendOtp} disabled={loading} style={{ width: '100%', height: 56, fontSize: 16, borderRadius: 16, background: 'linear-gradient(135deg, #7C3AED 0%, #9D174D 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, color: 'white', fontWeight: 600, border: 'none' }}>
-                                {loading ? 'Sending OTP...' : 'Send OTP'}
+                                {loading ? 'Verifying Aadhaar...' : 'Verify Aadhaar'}
                                 {!loading && <ArrowRight size={20} />}
                             </button>
                         </div>
@@ -140,8 +144,8 @@ export default function AadharVerificationScreen({ onComplete }) {
                             <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#F5F3FF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
                                 <KeyRound size={28} color="#7C3AED" strokeWidth={1.5} />
                             </div>
-                            <p style={{ color: '#6E5D87', fontSize: 14, lineHeight: 1.5 }}>
-                                Enter the 6-digit OTP sent to the mobile number registered with your Aadhar.
+                            <p style={{ color: '#6E5D87', fontSize: 14, lineHeight: 1.5, fontWeight: 500 }}>
+                                Verification code sent to your registered mobile number.
                             </p>
                         </div>
 
@@ -186,7 +190,7 @@ export default function AadharVerificationScreen({ onComplete }) {
                                 {loading ? 'Verifying...' : 'Verify OTP'}
                             </button>
                             <button onClick={() => setStep(1)} disabled={loading} style={{ background: 'transparent', color: '#7C3AED', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', padding: '8px' }}>
-                                Change Aadhar Number
+                                Change Aadhaar Number
                             </button>
                         </div>
                     </div>

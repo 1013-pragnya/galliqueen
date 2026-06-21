@@ -14,6 +14,11 @@ export default function InstallPrompt() {
             return;
         }
 
+        // Don't show in local development/localhost
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            return;
+        }
+
         // Check if dismissed recently (don't show again for 3 days)
         const dismissed = localStorage.getItem('gq-install-dismissed');
         if (dismissed) {

@@ -2,13 +2,11 @@ import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useAction, useMutation } from 'convex/react';
-import { api } from '../../convex/_generated/api';
 import { MapPin, Truck, CreditCard, CheckCircle, Package } from 'lucide-react';
 import PaymentModal from '../components/PaymentModal';
 
 export default function CheckoutScreen({ product, seller, onBack, onComplete }) {
-    const { currentUser } = useApp();
+    const { currentUser, calculateShipping, createOrder } = useApp();
     const { t } = useLanguage();
 
     const [pincode, setPincode] = useState('');
@@ -19,9 +17,6 @@ export default function CheckoutScreen({ product, seller, onBack, onComplete }) 
     const [isPlacingOrder, setIsPlacingOrder] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [orderDone, setOrderDone] = useState(false);
-
-    const calculateShipping = useAction(api.orders.calculateShipping);
-    const createOrder = useMutation(api.orders.createOrder);
 
     // Auto-calculate rates when pincode is valid (6 digits) and method changes
     useEffect(() => {

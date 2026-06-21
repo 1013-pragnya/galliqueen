@@ -3,7 +3,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import LoginScreen from './pages/LoginScreen';
 import RoleSelectScreen from './pages/RoleSelectScreen';
 import LocationScreen from './pages/LocationScreen';
-import AadharVerificationScreen from './pages/AadharVerificationScreen';
 import HomeScreen from './pages/HomeScreen';
 
 import SellerProfileScreen from './pages/SellerProfileScreen';
@@ -17,9 +16,11 @@ import AdminPanel from './pages/AdminPanel';
 import CommunityScreen from './pages/CommunityScreen';
 import BottomNav from './components/BottomNav';
 import InstallPrompt from './components/InstallPrompt';
+import ChatSupport from './components/ChatSupport';
+import { BotMessageSquare } from 'lucide-react';
 
 function AppContent() {
-  const { isLoggedIn, role, locationGranted, kycVerified, hasSession } = useApp();
+  const { isLoggedIn, role, locationGranted, kycVerified, hasSession, setRole } = useApp();
 
   // Navigation state
 
@@ -28,6 +29,8 @@ function AppContent() {
   const [currentScreen, setCurrentScreen] = useState(null);
   const [selectedSeller, setSelectedSeller] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [productToEdit, setProductToEdit] = useState(null);
 
 
   // Auth flow
@@ -51,11 +54,6 @@ function AppContent() {
     return <LocationScreen onComplete={() => { }} />;
   }
 
-  // KYC Verification for sellers
-  if (role === 'seller' && !kycVerified) {
-    return <AadharVerificationScreen onComplete={() => { }} />;
-  }
-
   // Handle EXPIRED subscription restriction on certain pages? Optional based on client requirements, but handled in context.
 
   // Admin flow
@@ -63,6 +61,7 @@ function AppContent() {
 
     return (
       <AdminPanel onBack={() => {
+        setRole('buyer');
         setActiveTab('home');
       }} />
     );
@@ -102,9 +101,14 @@ function AppContent() {
   if (currentScreen === 'add-product') {
     return (
       <AddProductScreen
-        onBack={() => setCurrentScreen(null)}
+        productToEdit={productToEdit}
+        onBack={() => {
+          setCurrentScreen(null);
+          setProductToEdit(null);
+        }}
         onSave={(product) => {
-          setTimeout(() => setCurrentScreen(null), 1500);
+          setCurrentScreen(null);
+          setProductToEdit(null);
         }}
       />
     );
@@ -121,7 +125,10 @@ function AppContent() {
         case 'dashboard':
           return (
             <SellerDashboard
-              onAddProduct={() => setCurrentScreen('add-product')}
+              onAddProduct={(prod) => {
+                setProductToEdit(prod || null);
+                setCurrentScreen('add-product');
+              }}
               onViewOrders={() => setActiveTab('orders')}
               onSubscription={() => setCurrentScreen('subscription')}
             />
@@ -137,7 +144,10 @@ function AppContent() {
         default:
           return (
             <SellerDashboard
-              onAddProduct={() => setCurrentScreen('add-product')}
+              onAddProduct={(prod) => {
+                setProductToEdit(prod || null);
+                setCurrentScreen('add-product');
+              }}
               onViewOrders={() => setActiveTab('orders')}
               onSubscription={() => setCurrentScreen('subscription')}
             />
@@ -180,6 +190,36 @@ function AppContent() {
       <div key={activeTab + (currentScreen || '')} className="page-transition" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         {renderTab()}
       </div>
+
+      {/* AI Chat FAB */}
+      {isLoggedIn && !isChatOpen && role !== 'admin' && (
+        <button
+          className="animate-pop-in"
+          onClick={() => setIsChatOpen(true)}
+          style={{
+            position: 'fixed',
+            bottom: 80, // Above bottom nav
+            right: 20,
+            width: 56,
+            height: 56,
+            borderRadius: '50%',
+            background: 'var(--accent-gradient)',
+            color: 'white',
+            border: 'none',
+            boxShadow: '0 8px 24px rgba(157, 23, 77, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            zIndex: 999
+          }}
+        >
+          <BotMessageSquare size={28} />
+        </button>
+      )}
+
+      {isChatOpen && <ChatSupport onClose={() => setIsChatOpen(false)} />}
+
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} role={role} />
       <InstallPrompt />
     </>
@@ -187,9 +227,5 @@ function AppContent() {
 }
 
 export default function App() {
-  return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
-  );
+  return <AppContent />;
 }

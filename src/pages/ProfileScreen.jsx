@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { User, Settings, LogOut, Heart, HelpCircle, Bell, Globe, ChevronRight, Crown, Check, Moon, Sun, Repeat } from 'lucide-react';
 
 export default function ProfileScreen({ onBack, onLogout }) {
-    const { currentUser, role, originalRole, logout, switchRole, selectRole } = useApp();
+    const { currentUser, role, originalRole, logout, switchRole, selectRole, setRole } = useApp();
     const { t, language, setLanguage, languages } = useLanguage();
     const { isDark, toggleTheme } = useTheme();
     const [showLanguagePicker, setShowLanguagePicker] = useState(false);
@@ -18,6 +18,7 @@ export default function ProfileScreen({ onBack, onLogout }) {
     const currentLang = languages.find(l => l.code === language);
 
     const isOriginalSeller = originalRole === 'seller';
+    const isOriginalAdmin = originalRole === 'admin';
     const isCustomer = originalRole === 'customer' || originalRole === 'buyer';
 
     const menuItems = [
@@ -26,6 +27,12 @@ export default function ProfileScreen({ onBack, onLogout }) {
             label: role === 'seller' ? t('switchToCustomer') : t('switchToSeller'),
             color: 'var(--success)',
             onClick: switchRole
+        }] : []),
+        ...(isOriginalAdmin ? [{
+            icon: <Crown size={20} />,
+            label: "Go to Admin Panel",
+            color: 'var(--purple-700)',
+            onClick: () => setRole('admin')
         }] : []),
         ...(isCustomer ? [{
             icon: <Crown size={20} />,

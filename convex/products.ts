@@ -4,17 +4,29 @@ import { v } from "convex/values";
 export const getProducts = query({
     args: {},
     handler: async (ctx) => {
-        return await ctx.db.query("products").filter(q => q.eq(q.field("available"), true)).order("desc").collect();
+        const products = await ctx.db.query("products").filter(q => q.eq(q.field("available"), true)).order("desc").collect();
+        return Promise.all(
+            products.map(async (product) => ({
+                ...product,
+                images: await Promise.all(product.images.map((id) => ctx.storage.getUrl(id))),
+            }))
+        );
     },
 });
 
 export const getSellerProducts = query({
     args: { sellerId: v.id("users") },
     handler: async (ctx, args) => {
-        return await ctx.db.query("products")
+        const products = await ctx.db.query("products")
             .withIndex("by_sellerId", q => q.eq("sellerId", args.sellerId))
             .order("desc")
             .collect();
+        return Promise.all(
+            products.map(async (product) => ({
+                ...product,
+                images: await Promise.all(product.images.map((id) => ctx.storage.getUrl(id))),
+            }))
+        );
     },
 });
 

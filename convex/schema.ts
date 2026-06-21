@@ -3,10 +3,14 @@ import { v } from "convex/values";
 
 export default defineSchema({
     users: defineTable({
-        phone: v.string(),
+        phone: v.optional(v.string()),
+        email: v.optional(v.string()),
+        password: v.optional(v.string()),
         role: v.optional(v.union(v.literal("buyer"), v.literal("seller"), v.literal("admin"))),
         name: v.string(),
         kycVerified: v.boolean(),
+        kycStatus: v.optional(v.string()),
+        accountStatus: v.optional(v.string()),
         isPhoneVerified: v.optional(v.boolean()),
 
         // Subscription Data
@@ -21,7 +25,19 @@ export default defineSchema({
                 ifsc: v.string(),
             })
         ),
-    }).index("by_phone", ["phone"]),
+    }).index("by_phone", ["phone"])
+      .index("by_email", ["email"]),
+
+    sellers: defineTable({
+        fullName: v.string(),
+        shopName: v.string(),
+        email: v.string(),
+        mobileNumber: v.string(),
+        password: v.string(),
+        kycStatus: v.string(),
+        accountStatus: v.string(),
+        createdAt: v.number(),
+    }).index("by_email", ["email"]),
 
     subscriptions: defineTable({
         userId: v.id("users"), // Reference to the users table
@@ -40,6 +56,7 @@ export default defineSchema({
         deliveryType: v.union(v.literal("PLATFORM"), v.literal("SELF")),
         sellerId: v.id("users"), // Convex ID
         sellerName: v.string(),
+        sellerPincode: v.optional(v.string()), // Added for the crash fix
         available: v.boolean(),
         createdAt: v.number(),
     }).index("by_sellerId", ["sellerId"]),
@@ -76,4 +93,11 @@ export default defineSchema({
         .index("by_sellerId", ["sellerId"])
         .index("by_customerId", ["customerId"])
         .index("by_orderStatus", ["orderStatus"]),
+
+    messages: defineTable({
+        userId: v.id("users"),
+        role: v.union(v.literal("user"), v.literal("assistant")),
+        content: v.string(),
+        timestamp: v.number(),
+    }).index("by_userId", ["userId"]),
 });

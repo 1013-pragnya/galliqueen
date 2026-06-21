@@ -1,15 +1,37 @@
 import React, { useState } from 'react';
-import { getSellerProducts, getSellerReviews, getCategoryIcon, getCategoryName } from '../data/mockData';
+import { getSellerReviews, getCategoryIcon, getCategoryName, getSellerProducts as getMockSellerProducts } from '../data/mockData';
 import ProductCard from '../components/ProductCard';
 import Header from '../components/Header';
 import { Phone, MessageCircle, Star, MapPin, BadgeCheck, Clock, ShoppingCart } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useApp } from '../context/AppContext';
 
 export default function SellerProfileScreen({ seller, onBack, onCall, onChat, onProductSelect }) {
     const { t } = useLanguage();
+    const { products: allProducts } = useApp();
     const [tab, setTab] = useState('products');
-    const products = getSellerProducts(seller.id);
+
+    const businessName = seller.businessName || seller.shopName || 'GalliQueen Shop';
+    const ownerName = seller.ownerName || seller.fullName || 'Seller';
+    const category = seller.category || 'clothing';
+    const rating = seller.rating !== undefined ? seller.rating : 5.0;
+    const reviewCount = seller.reviewCount !== undefined ? seller.reviewCount : 0;
+    const distance = seller.distance || '0.5 km';
+    const verified = seller.verified || seller.kycStatus === 'verified';
+    const description = seller.description || 'Welcome to my digital shop! We offer quality products and services.';
+    const phone = seller.phone || seller.mobileNumber || '';
+
+    const isMock = seller.id && seller.id.toString().startsWith('s');
+
+    // Filter products for this seller
+    const liveProducts = allProducts.filter(p => p.sellerId === (seller._id || seller.id));
+    const mockProducts = getMockSellerProducts(seller.id);
+
+    const products = isMock ? mockProducts : liveProducts;
     const reviews = getSellerReviews(seller.id);
+
+    // If products are still loading, show a skeleton or nothing for the array temporarily
+    const displayProducts = products || [];
 
     return (
         <div className="page" style={{ padding: 0 }}>
@@ -34,20 +56,20 @@ export default function SellerProfileScreen({ seller, onBack, onCall, onChat, on
                         fontSize: 40,
                         flexShrink: 0,
                     }}>
-                        {getCategoryIcon(seller.category)}
+                        {getCategoryIcon(category)}
                     </div>
                     <div style={{ color: 'white', flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <h3 style={{ color: 'white' }}>{seller.businessName}</h3>
-                            {seller.verified && <BadgeCheck size={18} color="#D4A843" />}
+                            <h3 style={{ color: 'white' }}>{businessName}</h3>
+                            {verified && <BadgeCheck size={18} color="#D4A843" />}
                         </div>
-                        <p style={{ fontSize: 13, opacity: 0.8, marginTop: 2 }}>by {seller.ownerName}</p>
+                        <p style={{ fontSize: 13, opacity: 0.8, marginTop: 2 }}>by {ownerName}</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
                             <span className="badge badge-gold" style={{ fontSize: 12 }}>
-                                <Star size={12} fill="#B8860B" /> {seller.rating} ({seller.reviewCount})
+                                <Star size={12} fill="#B8860B" /> {rating} ({reviewCount})
                             </span>
                             <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, opacity: 0.8 }}>
-                                <MapPin size={12} /> {seller.distance}
+                                <MapPin size={12} /> {distance}
                             </span>
                         </div>
                     </div>
@@ -63,7 +85,7 @@ export default function SellerProfileScreen({ seller, onBack, onCall, onChat, on
                 zIndex: 2,
             }}>
                 <button className="btn btn-primary" style={{ flex: 1 }}
-                    onClick={() => onCall?.(seller.phone)}>
+                    onClick={() => onCall?.(phone)}>
                     <Phone size={20} /> Call
                 </button>
                 <button className="btn btn-gold" style={{ flex: 1 }}
@@ -75,11 +97,11 @@ export default function SellerProfileScreen({ seller, onBack, onCall, onChat, on
             {/* Description */}
             <div style={{ padding: '20px 20px 0' }}>
                 <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                    {seller.description}
+                    {description}
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
                     <span className="badge badge-purple">
-                        {getCategoryIcon(seller.category)} {getCategoryName(seller.category, t)}
+                        {getCategoryIcon(category)} {getCategoryName(category, t)}
                     </span>
                     <span className="badge badge-success" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         <Clock size={10} /> Open now
@@ -94,19 +116,19 @@ export default function SellerProfileScreen({ seller, onBack, onCall, onChat, on
                 margin: '20px 20px 0',
                 borderBottom: '2px solid var(--purple-100)',
             }}>
-                {['products', 'reviews'].map(t => (
-                    <button key={t} onClick={() => setTab(t)} style={{
+                {['products', 'reviews'].map(tabName => (
+                    <button key={tabName} onClick={() => setTab(tabName)} style={{
                         flex: 1,
                         padding: '12px 0',
                         fontSize: 15,
                         fontWeight: 600,
-                        color: tab === t ? 'var(--purple-700)' : 'var(--text-tertiary)',
-                        borderBottom: tab === t ? '2px solid var(--purple-700)' : '2px solid transparent',
+                        color: tab === tabName ? 'var(--purple-700)' : 'var(--text-tertiary)',
+                        borderBottom: tab === tabName ? '2px solid var(--purple-700)' : '2px solid transparent',
                         marginBottom: -2,
                         transition: 'all 0.2s ease',
                         background: 'none',
                     }}>
-                        {t === 'products' ? `🛍️ Products (${products.length})` : `⭐ Reviews (${reviews.length})`}
+                        {tabName === 'products' ? `🛍️ Products (${products === undefined ? '...' : displayProducts.length})` : `⭐ Reviews (${reviews.length})`}
                     </button>
                 ))}
             </div>
@@ -115,13 +137,18 @@ export default function SellerProfileScreen({ seller, onBack, onCall, onChat, on
             <div style={{ padding: 20, paddingBottom: 100 }}>
                 {tab === 'products' ? (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }} className="stagger">
-                        {products.map(p => (
-                            <ProductCard key={p.id} product={p} onAdd={() => onProductSelect?.(p)} />
+                        {displayProducts.map(p => (
+                            <ProductCard key={p._id || p.id} product={p} onAdd={() => onProductSelect?.(p)} />
                         ))}
-                        {products.length === 0 && (
+                        {products !== undefined && displayProducts.length === 0 && (
                             <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: 'var(--text-tertiary)' }}>
                                 <p style={{ fontSize: 36 }}>📦</p>
                                 <p>No products yet</p>
+                            </div>
+                        )}
+                        {products === undefined && (
+                            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40, color: 'var(--text-tertiary)' }}>
+                                <div className="spinner" style={{ width: 24, height: 24, margin: '0 auto', border: '3px solid var(--purple-200)', borderTopColor: 'var(--purple-600)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                             </div>
                         )}
                     </div>
